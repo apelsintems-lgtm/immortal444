@@ -31,7 +31,25 @@ const json = (body,status=200,extra={}) => new Response(JSON.stringify(body),{st
   'Referrer-Policy':'no-referrer',...extra
 }});
 const error = (code,status,extra) => json({error:code},status,extra);
-const activeSql = 'SELECT id,code,balance,created_at FROM guests WHERE token_hash=? AND expires_at>?';
+const activeSql = 'SELECT g.id,g.code,g.balance,g.created_at,p.username,p.display_name,p.default_username FROM guests g LEFT JOIN guest_profiles p ON p.guest_id=g.id WHERE g.token_hash=? AND g.expires_at>?';
+const defaultDisplayName = 'Гость';
+const randomUsername = () => 'guest_'+randomCode().toLowerCase();
+const profileFields = guest => ({username:guest.username,name:guest.display_name ?? defaultDisplayName});
+const selfFields = guest => {
+  const {username,name:displayName}=profileFields(guest);
+  return {code:guest.code,balance:guest.balance,username,displayName};
+};
+function normalizedUsername(value) {
+  if(typeof value!=='string' || value.length>48) return '';
+  const trimmed=value.trim().replace(/^@/,'');
+  return /^[A-Za-z0-9_]{3,30}$/.test(trimmed) ? trimmed.toLowerCase() : '';
+}
+function safeDisplayName(value) {
+  if(typeof value!=='string' || value.length>72) return '';
+  const name=value.trim().normalize('NFC');
+  if(!name || Array.from(name).length>32 || /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(name)) return '';
+  return /[^\p{Z}\p{M}]/u.test(name) ? name : '';
+}
 const chatSelect = 'SELECT seq AS id,sender,text,created_at FROM guest_chat WHERE guest_id=? AND seq>? ORDER BY seq LIMIT ?';
 const limits = (from,amount) => from === 'grant' ? MAX_BALANCE-amount : amount;
 
@@ -100,16 +118,31 @@ async function allowed(binding,key) {
 }
 const throttled=()=>error('rate_limited',429,{'Retry-After':'60'});
 
+async function ensureGuestProfile(db,guest) {
+  if(guest.username) return guest;
+  for(let n=0;n<4;n++) {
+    const username=randomUsername();
+    const p=await db.prepare(
+      'INSERT INTO guest_profiles(guest_id,default_username,username,display_name) VALUES(?,?,?,?) '+
+      'ON CONFLICT DO NOTHING RETURNING default_username,username,display_name'
+    ).bind(guest.id,username,username,defaultDisplayName).first();
+    if(p) return {...guest,...p};
+    const existing=await db.prepare('SELECT default_username,username,display_name FROM guest_profiles WHERE guest_id=?').bind(guest.id).first();
+    if(existing) return {...guest,...existing};
+  }
+  throw new Error('guest profile unavailable');
+}
+
 async function me(request,env,ts) {
   const seen=await guestSession(request,env.DB,ts);
-  if(seen) return json({code:seen.guest.code,balance:seen.guest.balance});
+  if(seen) return json(selfFields(await ensureGuestProfile(env.DB,seen.guest)));
   if(!(await allowed(env.GUEST_CREATE_LIMITER,networkKey(request)))) return throttled();
   for(let n=0;n<3;n++) {
     const token=hex(random(32)),code=randomCode(),hash=await digest(token);
     const q=await env.DB.prepare(
-      'INSERT INTO guests(code,token_hash,created_at,expires_at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING RETURNING code'
+      'INSERT INTO guests(code,token_hash,created_at,expires_at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING RETURNING id,code,balance'
     ).bind(code,hash,ts,ts+GUEST_AGE).first();
-    if(q) return json({code,balance:0},200,{
+    if(q) return json(selfFields(await ensureGuestProfile(env.DB,q)),200,{
       'Set-Cookie':COOKIE+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+GUEST_AGE
     });
   }
@@ -219,6 +252,32 @@ async function adminChat(request,env,ts,url) {
   if(!guest) return error('guest_not_found',404);
   return data ? writeChat(env.DB,guest.id,'owner',chatText(data.text),ts) : readChat(env.DB,guest.id,url);
 }
+async function updateProfile(request,env,ts) {
+  const session=await guestSession(request,env.DB,ts);
+  if(!session) return error('guest_required',401);
+  if(!(await allowed(env.GUEST_PROFILE_LIMITER,session.tokenHash))) return throttled();
+  const data=await body(request);
+  const username=normalizedUsername(data.username),name=safeDisplayName(data.name);
+  if(!username||!name) return error('invalid_profile',400);
+  const guest=await ensureGuestProfile(env.DB,session.guest);
+  if(username.startsWith('guest_') && username!==guest.default_username) return error('reserved_username',400);
+  const updated=await env.DB.prepare(
+    'UPDATE guest_profiles SET username=?,display_name=? WHERE guest_id=? AND NOT EXISTS '+
+    '(SELECT 1 FROM guest_profiles WHERE username=? AND guest_id<>?) RETURNING username,display_name'
+  ).bind(username,name,guest.id,username,guest.id).first();
+  return updated ? json({username:updated.username,name:updated.display_name}) : error('username_taken',409);
+}
+async function lookupProfile(request,env,ts,url,admin) {
+  const username=normalizedUsername(url.searchParams.get('username'));
+  if(!username) return error('invalid_username',400);
+  if(!admin && !(await allowed(env.PUBLIC_LOOKUP_LIMITER,networkKey(request)))) return throttled();
+  const fields = admin ? 'g.code,g.balance,g.created_at,p.username,p.display_name' : 'p.username,p.display_name';
+  const found=await env.DB.prepare('SELECT '+fields+' FROM guest_profiles p JOIN guests g ON g.id=p.guest_id WHERE p.username=? AND g.expires_at>?')
+    .bind(username,ts).first();
+  if(!found) return error('profile_not_found',404);
+  const published={username:found.username,name:found.display_name};
+  return admin ? json({...published,code:found.code,balance:found.balance,createdAt:asDate(found.created_at)}) : json(published);
+}
 async function listGuests(db,ts,url) {
   const after=url.searchParams.get('after');
   let cursor=0;
@@ -238,7 +297,7 @@ async function listGuests(db,ts,url) {
 const allowedMethods=new Map([
   ['/api/me',['GET']],['/api/spend',['POST']],['/api/chat',['GET','POST']],
   ['/api/admin/check',['GET']],['/api/admin/grant',['POST']],['/api/admin/guests',['GET']],
-  ['/api/admin/chat',['GET','POST']]
+  ['/api/admin/chat',['GET','POST']],['/api/profile',['POST']],['/api/lookup',['GET']],['/api/admin/lookup',['GET']]
 ]);
 export async function handleApi(request,env={}) {
   const url=new URL(request.url),path=url.pathname,methods=allowedMethods.get(path);
@@ -257,6 +316,8 @@ export async function handleApi(request,env={}) {
     if(path==='/api/me') return await me(request,env,ts);
     if(path==='/api/spend') return await spend(request,env,ts);
     if(path==='/api/chat') return await guestChat(request,env,ts,url);
+    if(path==='/api/profile') return await updateProfile(request,env,ts);
+    if(path==='/api/lookup'||path==='/api/admin/lookup') return await lookupProfile(request,env,ts,url,admin);
     if(path==='/api/admin/grant') return await grant(request,env,ts);
     if(path==='/api/admin/chat') return await adminChat(request,env,ts,url);
     return await listGuests(env.DB,ts,url);

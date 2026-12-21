@@ -11,7 +11,7 @@
 <label class="field">Код профиля<input id="code" name="code" required maxlength="80" autocomplete="off"></label>
 <label class="field">Количество звёзд<input name="amount" required type="number" min="1" max="1000000" step="1"></label></div>
 <button>Начислить</button><p class="status" id="grantStatus" aria-live="polite"></p></form></section>
-<div class="tools"><section class="pad"><h2>Чаты новых гостей</h2><div id="guestList"></div><p class="status" id="guestStatus"></p><button id="moreGuests" hidden>Ещё</button><button id="refreshGuests" type="button">Обновить</button></section>
+<div class="tools"><section class="pad"><h2>Чаты новых гостей</h2><form id="guestLookup"><label class="field">Найти по @имени<input name="username" required maxlength="31" autocomplete="off" placeholder="@username"></label><button>Найти гостя</button><p class="status" id="lookupStatus" aria-live="polite"></p></form><div id="guestList"></div><p class="status" id="guestStatus"></p><button id="moreGuests" hidden>Ещё</button><button id="refreshGuests" type="button">Обновить</button></section>
 <section class="pad"><h2 id="threadTitle">Выбери гостя</h2><div id="thread" role="log"></div>
 <form id="send" hidden><label class="field">Сообщение<textarea name="text" required maxlength="400" rows="2"></textarea></label><button>Отправить</button><p class="status" id="sendStatus" aria-live="polite"></p></form></section></div></div>
 </main><script>
@@ -29,7 +29,7 @@ function renderGuests(){
  const target=dom('guestList');target.replaceChildren();
  for(const g of people.values()){
   const b=document.createElement('button');b.type='button';b.className='guest';b.setAttribute('aria-current',String(g.code===chosen));
-  const code=document.createElement('b'),balance=document.createElement('span');code.textContent=g.code;balance.textContent=g.balance+' ★';b.append(code,balance);
+  const code=document.createElement('b'),balance=document.createElement('span');code.textContent=g.username?'@'+g.username:g.code;balance.textContent=g.balance+' ★';b.append(code,balance);
   b.addEventListener('click',()=>openThread(g.code));target.append(b);
  }
  dom('moreGuests').hidden=!more;status('guestStatus',people.size?'':'Новых гостей пока нет.');
@@ -50,7 +50,7 @@ async function msgs(){
   list.scrollTop=list.scrollHeight;if(d.hasMore)setTimeout(msgs,25);
  }catch{if(epoch===threadEpoch)status('sendStatus','Не удалось обновить чат.',true);}
 }
-function openThread(code){chosen=code;threadEpoch++;cursor=0;dom('threadTitle').textContent='Гость '+code;dom('code').value=code;dom('thread').replaceChildren();dom('send').hidden=false;status('sendStatus','');renderGuests();msgs();}
+function openThread(code){chosen=code;threadEpoch++;cursor=0;dom('threadTitle').textContent=people.get(code)?.username?'@'+people.get(code).username:'Гость '+code;dom('code').value=code;dom('thread').replaceChildren();dom('send').hidden=false;status('sendStatus','');renderGuests();msgs();}
 dom('grant').addEventListener('submit',async e=>{
  e.preventDefault();const x=e.target.elements,n=Number(x.amount.value),code=x.code.value.trim(),btn=e.target.querySelector('button');if(!Number.isSafeInteger(n)||n<1||n>1000000)return;
  btn.disabled=true;const data={code,amount:n,idempotencyKey:crypto.randomUUID()};
@@ -62,6 +62,16 @@ dom('grant').addEventListener('submit',async e=>{
 dom('send').addEventListener('submit',async e=>{e.preventDefault();const code=chosen,field=e.target.elements.text,text=field.value.trim(),b=e.target.querySelector('button');if(!code||!text)return;b.disabled=true;
  try{await api('/api/admin/chat',{code,text});if(chosen===code)field.value='';await msgs();}
  catch{status('sendStatus','Не удалось отправить.',true);}finally{b.disabled=false;}
+});
+dom('guestLookup').addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.target,n=f.elements.username.value.trim(),btn=f.querySelector('button');
+ if(!/^@?[a-zA-Z0-9_]{3,30}$/.test(n)){status('lookupStatus','Введи полное @имя.',true);return;}
+ btn.disabled=true;status('lookupStatus','Ищу…');
+ try{const x=await api('/api/admin/lookup?username='+encodeURIComponent(n));
+  if(!x||typeof x.code!=='string')throw Error('not_found');
+  people.set(x.code,x);openThread(x.code);status('lookupStatus','Найден '+(x.name??'Гость')+' · @'+x.username+'.');
+ }catch(e){status('lookupStatus',e.status===404?'Гость с таким @именем ещё не найден.':'Не удалось выполнить поиск.',true);}
+ finally{btn.disabled=false;}
 });
 dom('refreshGuests').addEventListener('click',()=>guests());dom('moreGuests').addEventListener('click',()=>guests(true));
 (async()=>{try{await api('/api/admin/check');session=true;dom('admin').hidden=false;status('topStatus','Доступ создателя подтверждён.');await guests();}

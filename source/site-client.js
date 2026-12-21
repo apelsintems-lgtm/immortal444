@@ -7,15 +7,54 @@ async function webApi(path,body=null){
  if(!r.ok){const e=new Error(d.error??'Сервис временно недоступен');e.status=r.status;throw e;}return d;
 }
 function webValid(p){return p&&typeof p.code==='string'&&/^[A-Za-z0-9_-]{6,80}$/.test(p.code)&&Number.isSafeInteger(p.balance)&&p.balance>=0;}
+function webIdentity(data){
+ const username=String(data?.username??'').trim();
+ const name=String(data?.displayName??data?.name??'').trim().slice(0,32);
+ return /^[a-zA-Z0-9_]{3,30}$/.test(username)&&name?{username,name}:null;
+}
 function webRefreshBalance(d){
  if(!webValid(d))return;
  const switched=webFirst||webCode!==d.code;
- if(switched){
-  webFirst=false;webCode=d.code;key='gifts-web-profile-v1:'+d.code;state=initial();restore();
- }
- if(state.stars!==d.balance){const next=structuredClone(state);next.stars=d.balance;save(next);}
- else if(switched||!$('screenTitle').textContent)render();
+ if(switched){webFirst=false;webCode=d.code;key='gifts-web-profile-v1:'+d.code;state=initial();restore();}
+ const identity=webIdentity(d);
+ const changed=identity&&(state.profile?.name!==identity.name||state.profile?.username!==identity.username);
+ if(state.stars!==d.balance||changed){
+  const next=structuredClone(state);next.stars=d.balance;
+  if(identity)next.profile={...next.profile,...identity};
+  save(next);
+ } else if(switched||!$('screenTitle').textContent)render();
  if($('guestProfileCode'))$('guestProfileCode').textContent=webCode;
+}
+async function webSaveProfile(e,name,username){
+ const form=e.target, error=$('profileError'), submit=form.querySelector('button[type=submit]');
+ if(!webCode){error.textContent='Профиль ещё подключается. Попробуй снова.';return;}
+ const data={bio:form.elements.bio.value.trim().slice(0,90),tone:avatarDraft,photo:profilePhotoDraft,cover:profileCoverDraft};
+ submit.disabled=true;error.textContent='';
+ try{
+  const result=await webApi('/api/profile',{username,name});
+  const identity=webIdentity(result);if(!identity)throw Error('profile_invalid');
+  const next=structuredClone(state);next.profile={...next.profile,...data,...identity};
+  dismiss();save(next);tell('Профиль обновлён');
+ }catch(e){
+  if(error.isConnected)error.textContent=e.status===409?'Это имя пользователя уже занято.':e.status===400?'Проверь @имя: 3–30 латинских букв, цифр или знаков _.':'Не удалось сохранить профиль. Попробуй снова.';
+ }finally{if(submit.isConnected)submit.disabled=false;}
+}
+function openWebLookup(){
+ sheet('Найти по @имени','<form id="webLookupForm" class="web-lookup"><label for="webLookupInput">Имя пользователя</label>'+
+ '<div class="web-lookup-controls"><input id="webLookupInput" name="username" required maxlength="31" placeholder="@username" autocomplete="off">'+
+ '<button type="submit" class="blue-button">Найти</button></div><div id="webLookupResult" aria-live="polite"></div></form>',null);
+ $('webLookupForm').addEventListener('submit',async e=>{
+  e.preventDefault();const form=e.target,res=$('webLookupResult'),button=form.querySelector('button');
+  const value=form.elements.username.value.trim();
+  res.replaceChildren();
+  if(!/^@?[a-zA-Z0-9_]{3,30}$/.test(value)){res.textContent='Введи полное @имя.';return;}
+  button.disabled=true;res.textContent='Ищу…';
+  try{const found=webIdentity(await webApi('/api/lookup?username='+encodeURIComponent(value)));if(!res.isConnected)return;if(!found)throw Error('lookup_invalid');
+   res.replaceChildren(webText('strong',found.name,'web-lookup-name'),webText('small','@'+found.username,'web-lookup-id'));
+  }catch(e){if(res.isConnected)res.textContent=e.status===404?'Пользователь не найден.':'Не удалось выполнить поиск.';}
+  finally{if(button.isConnected)button.disabled=false;}
+ });
+ $('webLookupInput').focus();
 }
 async function webSync(){try{const p=await webApi('/api/me');if(!webPending)webRefreshBalance(p);}catch{if(webFirst)tell('Не удалось открыть профиль. Обнови страницу.');}}
 function webConnect(){
