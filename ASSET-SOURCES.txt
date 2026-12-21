@@ -1,0 +1,29 @@
+Offline personal demo; no affiliation with Telegram. Gift artwork belongs to the respective rights holders.
+Gift files, original TGS animation data and catalog snapshot: https://github.com/denzyve/cdn-telegram-gifts (2026-11-08).
+Collection-name mapping: https://github.com/ssamy2/TelegramGiftsAssests
+UI reference: https://translations.telegram.org/screenshots/21941
+Animation player: lottie-web 5.13.0 — MIT license (see LOTTIE-LICENSE.txt).
+Prices are from the archived catalog. In this demo sold-out gifts can be simulated. The upgrade generates local demo properties, not authentic on-chain metadata.
+Original collectible visuals and archived model/background/pattern data: https://cdn.changes.tg/gifts/ ; canonical collection metadata: https://cdn.changes.tg/gifts/id-to-name.json
+Additional UI references: https://translations.telegram.org/screenshots/21956 and https://translations.telegram.org/screenshots/22304 .
+Per-collection collectible serial numbers in this offline demo are independent of Telegram’s real numbers. Archive rarity percentages refer to the source catalog; the demo picks only among included variants.
+
+Visual baseline for this build: public Telegram for iOS as listed by Apple on 21 Dec 2026 (13.5.1, 14 Dec); open references are not pixel measurements of every screen in the installed app.
+https://apps.apple.com/de/app/telegram-messenger/id686449807
+https://telegram.org/blog/new-design-ai-summaries/ru
+https://translations.telegram.org/screenshots/22288
+https://translations.telegram.org/screenshots/21961
+
+Telegram Web A official-source artwork: doodle pattern.svg, stars-bg.svg, GoldStar.svg and star.webp from https://github.com/Ajaxy/telegram-tt (source copies and GPL v3 notice in Artwork/). The desktop frame and responsive screens are separately implemented for this local demo.
+
+Upgrade presentation and profile reference: https://telegram.org/blog/profile-music-gift-themes
+Official issue counts and public reference collectibles: public Telegram pages at https://telegram.me/nft/ and https://t.me/nft/. Individual links are recorded in TELEGRAM-GIFT-SOURCES.json.
+
+V7 upgrade movement reference: https://telegram.org/blog/profile-music-gift-themes#upgrading-gifts-for-other-users . Value sheet: https://translations.telegram.org/screenshots/22042 ; market value fields: https://core.telegram.org/constructor/payments.uniqueStarGiftValueInfo .
+
+Purchased gift interface visual reference: https://translations.telegram.org/screenshots/22394. Original animation and artwork are from the previously described Telegram gift asset archive. The value screen links to a separately identified real public specimen and does not infer a market value from a simulator transaction.
+
+Desktop visual baseline: user-supplied Telegram Desktop 7.5.3 Windows dark-theme screenshots (private, no screenshot pixels, contacts, messages, or personal account data are incorporated), and original message layout from https://github.com/telegramdesktop/tdesktop/blob/v7.5.3/Telegram/SourceFiles/ui/chat/chat.style .
+Expanded Loot Bag, Scared Cat, and Hoarse Horse model art and attributes: public Changes.tg archive. Trojan Horse base gift upgrades to Hoarse Horse, with the archived 100 Stars fee sourced at https://t.me/GiftChangesUpdates/1667 (third-party, not a live quote). The historical average of the completed official Hoarse Horse auction is listed separately and is not resale value.
+
+Plush Pepe expanded to all 50 ordinary archived models: https://cdn.changes.tg/gifts/models/Plush%20Pepe/models.json . New images are original archive renders; not all have animation.

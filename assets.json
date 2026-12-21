@@ -1,0 +1,68 @@
+[
+  {
+    "file": "core-attributeData.js",
+    "url": "https://desktop-gifts-assets.safecalf8192.chatgpt.site/core-attributeData.js",
+    "bytes": 2783190,
+    "sha256": "8e933117834fa3237e1a724d5f0380d749a16ff8916092968e58e12367cdaf47"
+  },
+  {
+    "file": "core-giftData.js",
+    "url": "https://desktop-gifts-assets.safecalf8192.chatgpt.site/core-giftData.js",
+    "bytes": 10162628,
+    "sha256": "9fe9a56a3cf01175164fac9ad09384434d35abf7fe8546f93cc123cc04961da2"
+  },
+  {
+    "file": "core-modelData.js",
+    "url": "https://desktop-gifts-assets.safecalf8192.chatgpt.site/core-modelData.js",
+    "bytes": 14983093,
+    "sha256": "5823ddc2cc751cfc1655918f667668b64303bec15db5e7c04a38cad6d6f572e3"
+  },
+  {
+    "file": "core-officialGiftData.js",
+    "url": "https://desktop-gifts-assets.safecalf8192.chatgpt.site/core-officialGiftData.js",
+    "bytes": 30099,
+    "sha256": "8848b2e526f6f781ac6d9ab68d44a3fc1f8fef07502ca916a73ccf3fb28eae6d"
+  },
+  {
+    "file": "tg-animation-manifest.js",
+    "url": "https://desktop-gifts-assets.safecalf8192.chatgpt.site/tg-animation-manifest.js",
+    "bytes": 54,
+    "sha256": "591ad795f5a8aff0236baa5ba744bcefc7f451cca81613cff69a4f05b3ad3f92"
+  },
+  {
+    "file": "tg-animation-pack-01.js",
+    "url": "https://desktop-gifts-assets.safecalf8192.chatgpt.site/tg-animation-pack-01.js",
+    "bytes": 1134659,
+    "sha256": "c2aaebc8c5557a158542ece8ea20ddc2e924f7f98ea4681834caefaaf20b031a"
+  },
+  {
+    "file": "tg-model-manifest.js",
+    "url": "https://desktop-gifts-assets.safecalf8192.chatgpt.site/tg-model-manifest.js",
+    "bytes": 115,
+    "sha256": "036ea0a2a14f5c963178eca5d5e01b7f36321383554942e50e22eec958cbe5b8"
+  },
+  {
+    "file": "tg-model-pack-01.js",
+    "url": "https://desktop-gifts-assets.safecalf8192.chatgpt.site/tg-model-pack-01.js",
+    "bytes": 18681634,
+    "sha256": "acd0cf268c78942df0724342fecb1b3c3ffc315ff579841ff439140e0c480f6a"
+  },
+  {
+    "file": "tg-model-pack-02.js",
+    "url": "https://desktop-gifts-assets.safecalf8192.chatgpt.site/tg-model-pack-02.js",
+    "bytes": 18589995,
+    "sha256": "c985e81f09093dbcc4e57750eaae26ee46057ff80f5c614b9cc6734afaee2bb3"
+  },
+  {
+    "file": "tg-model-pack-03.js",
+    "url": "https://desktop-gifts-assets.safecalf8192.chatgpt.site/tg-model-pack-03.js",
+    "bytes": 18265303,
+    "sha256": "2093f99af8017b2491983a319a65ea25a77b87a635476c3da33449890bd2026b"
+  },
+  {
+    "file": "tg-model-pack-04.js",
+    "url": "https://desktop-gifts-assets.safecalf8192.chatgpt.site/tg-model-pack-04.js",
+    "bytes": 7096316,
+    "sha256": "5d3f279212ba8c6ff4efce84ead3fc5221901c4a05cf4031e6fc00404171e7a0"
+  }
+]

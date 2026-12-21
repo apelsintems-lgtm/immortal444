@@ -1,0 +1,70 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Создатель</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'">
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:#101924;color:#eaf2fe}main{max-width:900px;margin:0 auto;padding:18px}h1{font-size:22px;margin:0 0 10px}h2{font-size:17px;margin:0 0 9px}a{color:#84c2ff}input,textarea,button{padding:9px 10px;border-radius:6px;border:1px solid #425a72;background:#223449;color:#eff7ff;min-height:38px;font:inherit}button{background:#2c618d;cursor:pointer}button:disabled{opacity:.5}.pad{background:#192737;border:1px solid #324861;border-radius:9px;padding:13px;margin:12px 0}.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:grid;gap:3px;margin:7px 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}input,textarea{width:100%}#guestList{display:grid;gap:4px;max-height:340px;overflow:auto}.guest{display:grid;grid-template-columns:1fr max-content;gap:7px;background:#213345;text-align:left}.guest[aria-current=true]{background:#295784}#thread{min-height:140px;max-height:340px;overflow:auto;display:grid;gap:5px;align-content:start}.msg{margin:0;padding:6px 8px;border-radius:6px;background:#22364d;overflow-wrap:anywhere;white-space:pre-wrap}.msg.owner{background:#29547b}.msg small{display:block;color:#a6c4df}p.status{min-height:0;margin:7px 0;color:#a9c5e0;font-size:13px}.status.error{color:#ffc0c5}@media(max-width:620px){.tools{grid-template-columns:1fr}#guestList{max-height:200px}}
+</style></head>
+<body><main><h1>Панель создателя</h1><a href="/">Открыть проект</a>
+<div class="pad" id="auth" hidden><p>Войди через аккаунт владельца сайта.</p><a href="/signin-with-chatgpt?return_to=/creator" target="_top">Войти через ChatGPT</a></div>
+<p class="status" id="topStatus" role="status">Проверяю доступ…</p>
+<div id="admin" hidden>
+<section class="pad"><h2>Начислить тестовые звёзды</h2><form id="grant"><div class="two">
+<label class="field">Код профиля<input id="code" name="code" required maxlength="80" autocomplete="off"></label>
+<label class="field">Количество звёзд<input name="amount" required type="number" min="1" max="1000000" step="1"></label></div>
+<button>Начислить</button><p class="status" id="grantStatus" aria-live="polite"></p></form></section>
+<div class="tools"><section class="pad"><h2>Чаты новых гостей</h2><div id="guestList"></div><p class="status" id="guestStatus"></p><button id="moreGuests" hidden>Ещё</button><button id="refreshGuests" type="button">Обновить</button></section>
+<section class="pad"><h2 id="threadTitle">Выбери гостя</h2><div id="thread" role="log"></div>
+<form id="send" hidden><label class="field">Сообщение<textarea name="text" required maxlength="400" rows="2"></textarea></label><button>Отправить</button><p class="status" id="sendStatus" aria-live="polite"></p></form></section></div></div>
+</main><script>
+'use strict';
+const dom=id=>document.getElementById(id);
+let chosen='',cursor=0,more='',people=new Map(),session=false,threadEpoch=0;
+function status(id,text,error=false){const e=dom(id);e.textContent=text;e.classList.toggle('error',error);}
+async function api(path,body){
+ const opts={cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json'}};
+ if(body){opts.method='POST';opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body);}
+ const r=await fetch(path,opts);let d={};try{d=await r.json();}catch{}
+ if(!r.ok){const e=new Error(d.error??'Не удалось выполнить запрос');e.status=r.status;throw e;}return d;
+}
+function renderGuests(){
+ const target=dom('guestList');target.replaceChildren();
+ for(const g of people.values()){
+  const b=document.createElement('button');b.type='button';b.className='guest';b.setAttribute('aria-current',String(g.code===chosen));
+  const code=document.createElement('b'),balance=document.createElement('span');code.textContent=g.code;balance.textContent=g.balance+' ★';b.append(code,balance);
+  b.addEventListener('click',()=>openThread(g.code));target.append(b);
+ }
+ dom('moreGuests').hidden=!more;status('guestStatus',people.size?'':'Новых гостей пока нет.');
+}
+async function guests(append=false){
+ try{const d=await api('/api/admin/guests'+(append&&more?'?after='+encodeURIComponent(more):''));if(!append)people=new Map();
+  for(const g of d.guests??[])if(typeof g.code==='string'&&Number.isSafeInteger(g.balance))people.set(g.code,g);
+  more=d.nextAfter??'';renderGuests();
+ }catch{status('guestStatus','Не удалось получить список.',true);}
+}
+async function msgs(){
+ if(!chosen)return;const code=chosen,epoch=threadEpoch;
+ try{const d=await api('/api/admin/chat?code='+encodeURIComponent(code)+'&after='+cursor);if(epoch!==threadEpoch)return;
+  const list=dom('thread');for(const m of d.messages??[]){
+   if(!Number.isSafeInteger(m.id)||m.id<=cursor||typeof m.text!=='string')continue;
+   const el=document.createElement('p'),label=document.createElement('small');el.className='msg'+(m.from==='owner'?' owner':'');label.textContent=m.from==='owner'?'Ты':'Гость';el.append(label,document.createTextNode(m.text));list.append(el);cursor=m.id;
+  }
+  list.scrollTop=list.scrollHeight;if(d.hasMore)setTimeout(msgs,25);
+ }catch{if(epoch===threadEpoch)status('sendStatus','Не удалось обновить чат.',true);}
+}
+function openThread(code){chosen=code;threadEpoch++;cursor=0;dom('threadTitle').textContent='Гость '+code;dom('code').value=code;dom('thread').replaceChildren();dom('send').hidden=false;status('sendStatus','');renderGuests();msgs();}
+dom('grant').addEventListener('submit',async e=>{
+ e.preventDefault();const x=e.target.elements,n=Number(x.amount.value),code=x.code.value.trim(),btn=e.target.querySelector('button');if(!Number.isSafeInteger(n)||n<1||n>1000000)return;
+ btn.disabled=true;const data={code,amount:n,idempotencyKey:crypto.randomUUID()};
+ try{let d;try{d=await api('/api/admin/grant',data);}catch(e){if(e.status)throw e;d=await api('/api/admin/grant',data);}
+ status('grantStatus','Начислено '+n+' ★. Баланс гостя: '+d.balance+' ★.');x.amount.value='';await guests();
+ }catch(e){status('grantStatus',e.status===404?'Профиль с таким кодом не найден.':'Начисление не подтверждено.',true);}
+ finally{btn.disabled=false;}
+});
+dom('send').addEventListener('submit',async e=>{e.preventDefault();const code=chosen,field=e.target.elements.text,text=field.value.trim(),b=e.target.querySelector('button');if(!code||!text)return;b.disabled=true;
+ try{await api('/api/admin/chat',{code,text});if(chosen===code)field.value='';await msgs();}
+ catch{status('sendStatus','Не удалось отправить.',true);}finally{b.disabled=false;}
+});
+dom('refreshGuests').addEventListener('click',()=>guests());dom('moreGuests').addEventListener('click',()=>guests(true));
+(async()=>{try{await api('/api/admin/check');session=true;dom('admin').hidden=false;status('topStatus','Доступ создателя подтверждён.');await guests();}
+ catch(e){status('topStatus',e.status===403?'У этого аккаунта нет прав создателя.':'Панель доступна только создателю.');dom('auth').hidden=false;}})();
+setInterval(()=>{if(session&&!document.hidden)msgs();},5000);
+</script></body></html>

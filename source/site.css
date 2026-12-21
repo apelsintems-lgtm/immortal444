@@ -1,0 +1,11 @@
+.web-guest-code,.web-guest-chat{padding:10px 12px;color:#e7f2fe}
+.web-guest-code>b{font-size:20px}.web-guest-code p,.web-chat-label{font-size:13px;color:#9eb6cc;line-height:1.35}
+.web-guest-code code{display:block;font-size:17px;background:#1e3043;border:1px solid #405672;padding:8px 10px;border-radius:6px;user-select:all;overflow-wrap:anywhere}
+#webGuestChatList{min-height:130px;max-height:37dvh;overflow:auto;background:#111b27;border-radius:7px;padding:8px;display:grid;align-content:start;gap:6px}
+.web-chat-message{margin:0;padding:5px 8px;border-radius:7px;color:#eef6ff;background:#223447;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.web-chat-message.mine{background:#275176}.web-chat-author{display:block;color:#9bcaff;font-size:11px}
+#webGuestChatForm{display:grid;grid-template-columns:1fr max-content;gap:6px;margin-top:8px}
+#webGuestChatForm textarea{width:100%;resize:vertical;min-height:41px;background:#243446;color:#eff8ff;border:1px solid #455d76;padding:8px;border-radius:6px;font:inherit}
+#webGuestChatForm button{margin:0;min-height:41px;border-radius:6px}
+#webGuestChatStatus{color:#ffb6bc;font-size:13px;margin:6px 0 0}
+.sr-web{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
