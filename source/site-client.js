@@ -1,4 +1,4 @@
-let webPending=false, webCode='', webFirst=true, webChatTimer=null, webChatBusy=false, webChatCursor=0;
+let webPending=false, webCode='', webFirst=true, webTonBalance='0', webChatTimer=null, webChatBusy=false, webChatCursor=0;
 function webText(tag,text,cls=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e;}
 async function webApi(path,body=null){
  const options={cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json'}};
@@ -16,13 +16,16 @@ function webRefreshBalance(d){
  if(!webValid(d))return;
  const switched=webFirst||webCode!==d.code;
  if(switched){webFirst=false;webCode=d.code;key='gifts-web-profile-v1:'+d.code;state=initial();restore();}
+ const rawTon=typeof d.tonBalance==='string'&&/^\d{1,6}(?:\.\d{1,9})?$/.test(d.tonBalance)?d.tonBalance:'0';
+ const tonChanged=webTonBalance!==rawTon;webTonBalance=rawTon;
+ if($('webTonBalanceReadOnly'))$('webTonBalanceReadOnly').textContent=tonAmount()+' TON';
  const identity=webIdentity(d);
  const changed=identity&&(state.profile?.name!==identity.name||state.profile?.username!==identity.username);
  if(state.stars!==d.balance||changed){
   const next=structuredClone(state);next.stars=d.balance;
   if(identity)next.profile={...next.profile,...identity};
   save(next);
- } else if(switched||!$('screenTitle').textContent)render();
+ } else if(switched||tonChanged||!$('screenTitle').textContent)render();
  if($('guestProfileCode'))$('guestProfileCode').textContent=webCode;
 }
 async function webSaveProfile(e,name,username){
@@ -56,7 +59,7 @@ function openWebLookup(){
  });
  $('webLookupInput').focus();
 }
-async function webSync(){try{const p=await webApi('/api/me');if(!webPending)webRefreshBalance(p);}catch{if(webFirst)tell('Не удалось открыть профиль. Обнови страницу.');}}
+async function webSync(){try{const p=await webApi('/api/me');if(!webPending){webRefreshBalance(p);await syncGiftInbox();}}catch{if(webFirst)tell('Не удалось открыть профиль. Обнови страницу.');}}
 function webConnect(){
  render();webSync();
  window.addEventListener('focus',webSync);

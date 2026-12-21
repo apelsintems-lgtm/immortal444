@@ -1,0 +1,22 @@
+.hero-buttons.has-craft{grid-template-columns:repeat(3,minmax(0,1fr))}
+.craft-page{padding:10px 12px 13px;color:#eaf3ff}
+.craft-head{display:grid;grid-template-columns:35px 1fr 35px;align-items:center;text-align:center;gap:4px;padding-bottom:8px;border-bottom:1px solid #293d51}
+.craft-head h2{margin:0;font-size:17px}
+.craft-head button{display:grid;place-items:center;min-height:32px;border-radius:6px;color:#8eb5d7;background:#1f3042}
+.craft-head .ic{width:17px;height:17px}
+.craft-intro{text-align:center;margin:10px 0}
+.craft-intro p{margin:4px auto;color:#a8c0d7;font-size:13px;line-height:1.35;max-width:320px}
+.craft-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.craft-input-gift,.craft-slot-empty{position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;border-radius:8px;aspect-ratio:1/1}
+.craft-slot-empty{border:1px dashed #46627c;color:#86a6c4;font-size:23px;background:#1f2c3b}
+.craft-input-gift{border:1px solid #48627b;background:radial-gradient(ellipse at 50% 34%,var(--gift-bg),var(--gift-edge))}
+.craft-input-gift.is-selected{border-color:#a1dbff}
+.craft-input-gift img{width:74%;height:74%;object-fit:contain}
+.craft-input-gift b{position:absolute;inset:auto 2px 3px;color:#fff;text-align:center;font-size:10px;text-shadow:0 1px 3px #162330}
+.craft-input-gift .painted-pattern{opacity:.33}
+.craft-count{margin:7px 0 6px;text-align:center;color:#8bc2ef;font-size:13px}
+.craft-attrs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;padding:4px 0 7px;color:#c0d9eb;font-size:11px}
+.craft-choose{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;max-height:30dvh;overflow:auto;padding:2px}
+.craft-show{display:block;text-align:center;margin:8px auto 4px;min-height:33px}
+.craft-page .blue-button{border-radius:8px;min-height:40px}
+.craft-page .blue-button:disabled{opacity:.42}

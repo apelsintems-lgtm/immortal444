@@ -7,6 +7,42 @@ const MAX_OPERATIONS = 4096;
 const MAX_BODY = 2048;
 const MAX_THREAD = 500;
 const PAGE = 50;
+const MAX_GIFT_BATCH = 100;
+const MAX_GIFT_INBOX = 5000;
+// Audited literal from r4 giftData; never accept pricing from the request.
+const giftPrices = Object.freeze({
+  "5170145012310081615":15,"5170233102089322756":15,"5170250947678437525":25,"5168103777563050263":25,"5170144170496491616":50,
+  "5170314324215857265":50,"5170564780938756245":50,"5168043875654172773":100,"5170690322832818290":100,"5170521118301225164":100,
+  "6028601630662853006":50,"5936013938331222567":2000,"5868455043362980631":10000,"5933629604416717361":500,"5915521180483191380":1000,
+  "5882125812596999035":100,"5868220813026526561":500,"5933671725160989227":1000,"5868503709637411929":1000,"5936043693864651359":100,
+  "5837059369300132790":25,"5915502858152706668":25,"5846226946928673709":50,"6003373314888696650":10,"6003767644426076664":10,
+  "6001538689543439169":15,"5841336413697606412":15,"5825480571261813595":15,"5837063436634161765":15,"5983484377902875708":15,
+  "5825801628657124140":15,"5933590374185435592":15,"5845776576658015084":15,"5170594532177215681":15,"6003643167683903930":15,
+  "5913442287462908725":15,"5821261908354794038":15,"5836780359634649414":15,"5821384757304362229":15,"5846192273657692751":25,
+  "5821205665758053411":25,"6003735372041814769":25,"5825895989088617224":25,"6001473264306619020":25,"6028426950047957932":25,
+  "5841632504448025405":25,"6023917088358269866":25,"5167939598143193218":25,"5839038009193792264":25,"6023679164349940429":25,
+  "5936017773737018241":25,"5841391256135008713":25,"5983259145522906006":25,"5882252952218894938":50,"6028283532500009446":50,
+  "5935936766358847989":50,"5915733223018594841":50,"6005564615793050414":50,"5856973938650776169":50,"5983471780763796287":50,
+  "5841689550203650524":50,"6023752243218481939":50,"5933543975653737112":50,"5773791997064119815":75,"5981132629905245483":75,
+  "5898012527257715797":75,"5807641025165919973":100,"5960747083030856414":100,"6003456431095808759":100,"5895603153683874485":100,
+  "6006064678835323371":100,"5900177027566142759":100,"5843762284240831056":100,"5915550639663874519":100,"5998981470310368313":100,
+  "5935877878062253519":100,"5830323722413671504":100,"5980789805615678057":100,"5857140566201991735":100,"5913351908466098791":100,
+  "5999277561060787166":150,"5832371318007268701":150,"5782988952268964995":150,"5897607679345427347":150,"5933737850477478635":150,
+  "5832325860073407546":150,"5936085638515261992":150,"5773725897517433693":150,"5773668482394620318":200,"5933770397739647689":200,
+  "5870972044522291836":200,"6005880141270483700":200,"5897581235231785485":200,"5870784783948186838":200,"5981026247860290310":200,
+  "6014591077976114307":200,"6042113507581755979":200,"5999298447486747746":250,"5871002671934079382":250,"5963238670868677492":250,
+  "5882260270843168924":250,"5895544372761461960":300,"6005659564635063386":300,"5870862540036113469":300,"5832644211639321671":300,
+  "5870947077877400011":300,"5830340739074097859":300,"5782984811920491178":350,"5933531623327795414":350,"5868595669182186720":400,
+  "5868561433997870501":500,"5859442703032386168":500,"5775966332847654507":500,"5783075783622787539":500,"5879737836550226478":500,
+  "5886756255493523118":500,"5913517067138499193":500,"5834918435477259676":500,"6012607142387778152":500,"5818708013426410448":500,
+  "5872744075014177223":500,"5956308547863052791":500,"5933937398953018107":1000,"5868348541058942091":1000,"6012435906336654262":1000,
+  "5886387158889005864":1000,"5897593557492957738":1000,"5868659926187901653":2500,"5933793770951673155":2500,"5832497899283415733":2500,
+  "5882129648002794519":2500,"5839094187366024301":2900,"6005797617768858105":5000,"5902339509239940491":5000,"5870661333703197240":5000,
+  "5884080014126745057":5000,"5776227780391864916":5000,"5832279504491381684":5000,"5895328365971244193":5000,"6014675319464657779":5000,
+  "5999116401002939514":5000,"6001229799790478558":10000,"6001425315291727333":10000,"5895518353849582541":10000,"5870720080265871962":10000,
+  "6014697240977737490":10000,"5775955135867913556":15000,"6050827940390765935":20000,"6046499901846586791":20000,"5834651202612102354":30000,
+  "6003477390536213997":41000
+});
 const GUEST_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const CODE = /^[0-9A-HJKMNP-TV-Z]{12}$/;
 const KEY = /^[A-Za-z0-9_-]{8,96}$/;
@@ -133,16 +169,52 @@ async function ensureGuestProfile(db,guest) {
   throw new Error('guest profile unavailable');
 }
 
+const TON_UNIT=1_000_000_000;
+const TON_ONE_MAX=10_000*TON_UNIT;
+const TON_ACCOUNT_MAX=100_000*TON_UNIT;
+function decimalTon(n){
+  const value=Number.isSafeInteger(n)&&n>=0?n:0;
+  const fraction=String(value%TON_UNIT).padStart(9,'0').replace(/0+$/,'');
+  return String(Math.floor(value/TON_UNIT))+(fraction?'.'+fraction:'');
+}
+function parseTon(raw){
+  if(typeof raw!=='string')return null;
+  const m=/^(\d{1,5})(?:[.,](\d{1,9}))?$/.exec(raw.trim());
+  if(!m)return null;
+  const result=Number(m[1])*TON_UNIT+Number((m[2]??'').padEnd(9,'0'));
+  return Number.isSafeInteger(result)&&result>=1&&result<=TON_ONE_MAX?result:null;
+}
+async function selfTonFields(db,guest){
+  const out=selfFields(await ensureGuestProfile(db,guest));
+  const row=await db.prepare('SELECT COALESCE(SUM(amount_nano),0) AS balance FROM ton_grants WHERE guest_id=?').bind(guest.id).first();
+  return {...out,tonBalance:decimalTon(row?.balance??0)};
+}
+async function grantTon(request,env,ts){
+  const {code,idempotencyKey,amount}=await body(request);
+  const target=normalizedCode(code),nano=parseTon(amount);
+  if(!target||!validKey(idempotencyKey)||nano===null)return error('invalid_operation',400);
+  const statements=[
+    env.DB.prepare("INSERT INTO ton_grants(request_key,guest_id,amount_nano,created_at) SELECT ?,id,?,? FROM guests WHERE code=? AND expires_at>? AND (SELECT COALESCE(SUM(amount_nano),0) FROM ton_grants WHERE guest_id=guests.id)<=? AND (SELECT COUNT(*) FROM ton_grants WHERE guest_id=guests.id)<? ON CONFLICT DO NOTHING")
+      .bind(idempotencyKey,nano,ts,target,ts,TON_ACCOUNT_MAX-nano,MAX_OPERATIONS),
+    env.DB.prepare("SELECT (SELECT COALESCE(SUM(amount_nano),0) FROM ton_grants WHERE guest_id=g.id) AS balance,e.amount_nano AS applied,e.guest_id AS applied_guest,g.id AS target_id FROM guests g LEFT JOIN ton_grants e ON e.request_key=? WHERE g.code=? AND g.expires_at>?")
+      .bind(idempotencyKey,target,ts)
+  ];
+  const batch=await env.DB.batch(statements),row=batch[1].results[0];
+  if(!row)return error('guest_not_found',404);
+  if(row.applied==null)return error('balance_limit',409);
+  return row.applied===nano&&row.applied_guest===row.target_id?json({code:target,tonBalance:decimalTon(row.balance)}):error('idempotency_conflict',409);
+}
+
 async function me(request,env,ts) {
   const seen=await guestSession(request,env.DB,ts);
-  if(seen) return json(selfFields(await ensureGuestProfile(env.DB,seen.guest)));
+  if(seen) return json(await selfTonFields(env.DB,seen.guest));
   if(!(await allowed(env.GUEST_CREATE_LIMITER,networkKey(request)))) return throttled();
   for(let n=0;n<3;n++) {
     const token=hex(random(32)),code=randomCode(),hash=await digest(token);
     const q=await env.DB.prepare(
       'INSERT INTO guests(code,token_hash,created_at,expires_at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING RETURNING id,code,balance'
     ).bind(code,hash,ts,ts+GUEST_AGE).first();
-    if(q) return json(selfFields(await ensureGuestProfile(env.DB,q)),200,{
+    if(q) return json(await selfTonFields(env.DB,q),200,{
       'Set-Cookie':COOKIE+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+GUEST_AGE
     });
   }
@@ -294,9 +366,64 @@ async function listGuests(db,ts,url) {
     nextAfter:result.results.length>PAGE ? rows[rows.length-1].code : null});
 }
 
+async function sendCatalogGift(request,env,ts) {
+  const session=await guestSession(request,env.DB,ts);
+  if(!session) return error('guest_required',401);
+  if(!(await allowed(env.GUEST_GIFT_SEND_LIMITER ?? env.GUEST_SPEND_LIMITER,session.tokenHash))) return throttled();
+  const data=await body(request),username=normalizedUsername(data.username);
+  const {giftId,quantity,idempotencyKey}=data;
+  if(!username || typeof giftId!=='string' || !Object.hasOwn(giftPrices,giftId) ||
+     !Number.isSafeInteger(quantity) || quantity<1 || quantity>MAX_GIFT_BATCH || !validKey(idempotencyKey)) {
+    return error('invalid_operation',400);
+  }
+  const guest=await ensureGuestProfile(env.DB,session.guest),unit=giftPrices[giftId],amount=unit*quantity,id=guest.id;
+  const statements=[
+    env.DB.prepare(
+      'INSERT INTO guest_gift_deliveries(recipient_id,inbox_id,sender_id,request_key,target_username,from_username,gift_id,quantity,unit_cost,created_at) '+
+      'SELECT r.id,COALESCE((SELECT MAX(inbox_id) FROM guest_gift_deliveries WHERE recipient_id=r.id),0)+1,'+
+      's.id,?,rp.username,sp.username,?,?,?,? FROM guests s JOIN guest_profiles sp ON sp.guest_id=s.id '+
+      'JOIN guest_profiles rp ON rp.username=? JOIN guests r ON r.id=rp.guest_id '+
+      'WHERE s.id=? AND s.id<>r.id AND s.expires_at>? AND r.expires_at>? AND s.balance>=? '+
+      'AND (SELECT COUNT(*) FROM guest_gift_deliveries WHERE sender_id=s.id)<? '+
+      'AND COALESCE((SELECT MAX(inbox_id) FROM guest_gift_deliveries WHERE recipient_id=r.id),0)<? '+
+      'ON CONFLICT DO NOTHING'
+    ).bind(idempotencyKey,giftId,quantity,unit,ts,username,id,ts,ts,amount,MAX_OPERATIONS,MAX_GIFT_INBOX),
+    env.DB.prepare(
+      'SELECT s.balance, d.target_username,d.gift_id,d.quantity, r.id AS target_id,'+
+      '(SELECT COUNT(*) FROM guest_gift_deliveries WHERE sender_id=s.id) AS sent_count,'+
+      'COALESCE((SELECT MAX(inbox_id) FROM guest_gift_deliveries WHERE recipient_id=r.id),0) AS inbox_end '+
+      'FROM guests s LEFT JOIN guest_gift_deliveries d ON d.sender_id=s.id AND d.request_key=? '+
+      'LEFT JOIN guest_profiles rp ON rp.username=? LEFT JOIN guests r ON r.id=rp.guest_id AND r.expires_at>? '+
+      'WHERE s.id=? AND s.expires_at>?'
+    ).bind(idempotencyKey,username,ts,id,ts)
+  ];
+  const batch=await env.DB.batch(statements),row=batch[1].results[0];
+  if(!row) return error('guest_required',401);
+  if(row.gift_id!=null) return row.target_username===username && row.gift_id===giftId && row.quantity===quantity
+    ? json({balance:row.balance}) : error('idempotency_conflict',409);
+  if(row.target_id==null) return error('recipient_not_found',404);
+  if(row.target_id===id) return error('cannot_send_to_self',400);
+  if(row.balance<amount) return json({error:'insufficient_balance',balance:row.balance},409);
+  return row.sent_count>=MAX_OPERATIONS || row.inbox_end>=MAX_GIFT_INBOX
+    ? error('delivery_limit',409) : error('unavailable',503);
+}
+async function giftInbox(request,env,ts,url) {
+  const guest=await guestSession(request,env.DB,ts);
+  if(!guest) return error('guest_required',401);
+  const param=url.searchParams.get('after') ?? '0';
+  if(!/^(?:0|[1-9][0-9]{0,3})$/.test(param) || Number(param)>MAX_GIFT_INBOX) return error('invalid_cursor',400);
+  const after=Number(param);
+  const rows=(await env.DB.prepare(
+    'SELECT inbox_id AS id,gift_id AS giftId,quantity,from_username AS fromUsername,created_at FROM guest_gift_deliveries '+
+    'WHERE recipient_id=? AND inbox_id>? ORDER BY inbox_id LIMIT ?'
+  ).bind(guest.guest.id,after,PAGE+1).all()).results;
+  const deliveries=rows.slice(0,PAGE).map(d=>({id:d.id,giftId:d.giftId,quantity:d.quantity,fromUsername:d.fromUsername,createdAt:asDate(d.created_at)}));
+  return json({deliveries,nextAfter:deliveries.length?deliveries[deliveries.length-1].id:after,hasMore:rows.length>PAGE});
+}
+
 const allowedMethods=new Map([
-  ['/api/me',['GET']],['/api/spend',['POST']],['/api/chat',['GET','POST']],
-  ['/api/admin/check',['GET']],['/api/admin/grant',['POST']],['/api/admin/guests',['GET']],
+  ['/api/me',['GET']],['/api/spend',['POST']],['/api/chat',['GET','POST']],['/api/gifts/send',['POST']],['/api/gifts/inbox',['GET']],
+  ['/api/admin/check',['GET']],['/api/admin/grant',['POST']],['/api/admin/ton/grant',['POST']],['/api/admin/guests',['GET']],
   ['/api/admin/chat',['GET','POST']],['/api/profile',['POST']],['/api/lookup',['GET']],['/api/admin/lookup',['GET']]
 ]);
 export async function handleApi(request,env={}) {
@@ -315,10 +442,13 @@ export async function handleApi(request,env={}) {
     if(!env.DB || typeof env.DB.prepare!=='function') return error('unavailable',503);
     if(path==='/api/me') return await me(request,env,ts);
     if(path==='/api/spend') return await spend(request,env,ts);
+    if(path==='/api/gifts/send') return await sendCatalogGift(request,env,ts);
+    if(path==='/api/gifts/inbox') return await giftInbox(request,env,ts,url);
     if(path==='/api/chat') return await guestChat(request,env,ts,url);
     if(path==='/api/profile') return await updateProfile(request,env,ts);
     if(path==='/api/lookup'||path==='/api/admin/lookup') return await lookupProfile(request,env,ts,url,admin);
     if(path==='/api/admin/grant') return await grant(request,env,ts);
+    if(path==='/api/admin/ton/grant') return await grantTon(request,env,ts);
     if(path==='/api/admin/chat') return await adminChat(request,env,ts,url);
     return await listGuests(env.DB,ts,url);
   } catch (e) {
