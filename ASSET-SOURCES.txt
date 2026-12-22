@@ -27,3 +27,5 @@ Desktop visual baseline: user-supplied Telegram Desktop 7.5.3 Windows dark-theme
 Expanded Loot Bag, Scared Cat, and Hoarse Horse model art and attributes: public Changes.tg archive. Trojan Horse base gift upgrades to Hoarse Horse, with the archived 100 Stars fee sourced at https://t.me/GiftChangesUpdates/1667 (third-party, not a live quote). The historical average of the completed official Hoarse Horse auction is listed separately and is not resale value.
 
 Plush Pepe expanded to all 50 ordinary archived models: https://cdn.changes.tg/gifts/models/Plush%20Pepe/models.json . New images are original archive renders; not all have animation.
+
+Original collectible motion: https://github.com/ssamy2/TelegramGiftsAssests (exact Telegram document IDs, compressed vector files) and @GiftChanges, https://cdn.changes.tg/gifts/ and https://api.changes.tg/ . Static fallback remains when original animation is unavailable. Runtime bundles are built by tools/build_motion.py, tools/complete_motion.py and tools/split_motion.py.

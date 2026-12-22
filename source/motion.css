@@ -1,0 +1,4 @@
+.variant-motion-frame { position:relative;display:grid;place-items:center;min-width:0; }
+.variant-motion-frame .grid-gift-motion { position:absolute;inset:0;display:grid;place-items:center;pointer-events:none; }
+.variant-motion-frame .grid-gift-motion svg { width:100%!important;height:100%!important; }
+.variant-card.grid-motion-live .variant-motion-frame .gift-original { visibility:hidden; }
