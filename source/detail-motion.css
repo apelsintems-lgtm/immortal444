@@ -1,0 +1,15 @@
+.hero-art-replay{padding:0;border:0;border-radius:12px;background:none;color:inherit;display:grid;place-items:center;cursor:pointer}
+.hero-art-replay:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.hero-art-replay .anim-layer,.hero-art-replay .anim-picture{pointer-events:none}
+@media(min-width:1000px){
+ .pane.has-profile .bar,.pane.has-profile #screen{width:min(calc(100% - 24px),660px)}
+ .pane.has-profile #screen>.profile.profile-ios{width:100%;container-type:inline-size}
+ .pane.has-profile #screen>.profile.profile-ios .profile-section,
+ .pane.has-profile #screen>.profile.profile-ios .profile-identity{max-width:none}
+ .pane.has-profile #screen>.profile.profile-ios .profile-cover{min-height:208px;padding:24px 20px 19px}
+ .pane.has-profile #screen>.profile.profile-ios .profile-cover.profile-cover-worn{min-height:216px}
+ .pane.has-profile #screen>.profile.profile-ios .profile-identity{padding-inline:19px}
+ .pane.has-profile #screen>.profile.profile-ios .profile-gifts-inline{padding-inline:12px}
+ .pane.has-profile #screen>.profile.profile-ios .profile-collection{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px}
+ .pane.has-profile[data-profile-view=gifts] #screen>.profile.profile-ios .profile-collection{padding:9px}
+}
